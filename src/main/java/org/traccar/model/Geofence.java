@@ -24,6 +24,7 @@ import org.traccar.storage.QueryIgnore;
 import org.traccar.storage.StorageName;
 
 import java.text.ParseException;
+import java.util.Date;
 
 @StorageName("tc_geofences")
 public class Geofence extends ExtendedModel implements Schedulable {
@@ -69,6 +70,26 @@ public class Geofence extends ExtendedModel implements Schedulable {
     public void setArea(String area) {
         this.area = area;
         geometry = null;
+    }
+
+    private Date creationDate;
+
+    public Date getCreationDate() {
+        return creationDate;
+    }
+
+    public void setCreationDate(Date creationDate) {
+        this.creationDate = creationDate;
+    }
+
+    private Date serviceStartDate;
+
+    public Date getServiceStartDate() {
+        return serviceStartDate;
+    }
+
+    public void setServiceStartDate(Date serviceStartDate) {
+        this.serviceStartDate = serviceStartDate;
     }
 
     private GeofenceGeometry geometry;

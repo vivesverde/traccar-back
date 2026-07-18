@@ -15,6 +15,7 @@
  */
 package org.traccar.api.resource;
 
+import java.util.Date;
 import java.util.List;
 
 import org.traccar.api.ExtendedObjectResource;
@@ -24,6 +25,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 @Path("geofences")
 @Produces(MediaType.APPLICATION_JSON)
@@ -32,6 +34,14 @@ public class GeofenceResource extends ExtendedObjectResource<Geofence> {
 
     public GeofenceResource() {
         super(Geofence.class, "name", List.of("name"));
+    }
+
+    @Override
+    public Response add(Geofence entity) throws Exception {
+        if (entity.getCreationDate() == null) {
+            entity.setCreationDate(new Date());
+        }
+        return super.add(entity);
     }
 
 }
