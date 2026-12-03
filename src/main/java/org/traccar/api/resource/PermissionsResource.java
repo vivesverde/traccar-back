@@ -35,9 +35,13 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Path("permissions")
 @Produces(MediaType.APPLICATION_JSON)
@@ -70,14 +74,37 @@ public class PermissionsResource  extends BaseResource {
         }
     }
 
+    /**
+     * Returns the property ids already linked to the permission owner, loading them once per owner.
+     */
+    private Set<Long> getLinkedPropertyIds(
+            Map<Long, Set<Long>> linkedByOwner, Permission permission) throws StorageException {
+        Set<Long> propertyIds = linkedByOwner.get(permission.getOwnerId());
+        if (propertyIds == null) {
+            propertyIds = storage.getPermissions(
+                    permission.getOwnerClass(), permission.getOwnerId(), permission.getPropertyClass(), 0)
+                    .stream()
+                    .map(Permission::getPropertyId)
+                    .collect(Collectors.toCollection(HashSet::new));
+            linkedByOwner.put(permission.getOwnerId(), propertyIds);
+        }
+        return propertyIds;
+    }
+
     @Path("bulk")
     @POST
     public Response add(List<LinkedHashMap<String, Long>> entities) throws Exception {
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getReadonly);
         checkPermissionTypes(entities);
+        Map<Long, Set<Long>> linkedByOwner = new HashMap<>();
         for (LinkedHashMap<String, Long> entity: entities) {
             Permission permission = new Permission(entity);
             checkPermission(permission);
+            if (!getLinkedPropertyIds(linkedByOwner, permission).add(permission.getPropertyId())) {
+                // Link tables have no unique constraint: skipping existing links keeps retries
+                // idempotent and prevents duplicate rows and duplicate audit actions
+                continue;
+            }
             storage.addPermission(permission);
             cacheManager.invalidatePermission(
                     true,
