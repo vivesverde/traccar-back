@@ -35,6 +35,10 @@ public class GeofenceCircle extends GeofenceGeometry {
         setMax(new Coordinate(centerLatitude + radius, centerLongitude + radius));
     }
 
+    public Coordinate getCenter() {
+        return new Coordinate(centerLatitude, centerLongitude);
+    }
+
     @Override
     protected boolean containsPointInternal(double latitude, double longitude) {
         return DistanceCalculator.distance(centerLatitude, centerLongitude, latitude, longitude) <= radius;
