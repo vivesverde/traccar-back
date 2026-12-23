@@ -32,6 +32,7 @@ import org.traccar.reports.RouteReportProvider;
 import org.traccar.reports.StopsReportProvider;
 import org.traccar.reports.SummaryReportProvider;
 import org.traccar.reports.TripsReportProvider;
+import org.traccar.reports.VisitsReportProvider;
 import org.traccar.reports.common.ReportExecutor;
 import org.traccar.reports.common.ReportMailer;
 import org.traccar.reports.model.CombinedReportItem;
@@ -85,6 +86,9 @@ public class ReportResource extends SimpleObjectResource<Report> {
 
     @Inject
     private TripsReportProvider tripsReportProvider;
+
+    @Inject
+    private VisitsReportProvider visitsReportProvider;
 
     @Inject
     private DevicesReportProvider devicesReportProvider;
@@ -228,6 +232,17 @@ public class ReportResource extends SimpleObjectResource<Report> {
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getDisableReports);
         actionLogger.report(request, getUserId(), false, "geofences", from, to, deviceIds, groupIds);
         return geofenceReportProvider.getObjects(getUserId(), deviceIds, groupIds, geofenceIds, from, to);
+    }
+
+    @Path("visits")
+    @GET
+    public Collection<Long> getVisits(
+            @QueryParam("from") Date from,
+            @QueryParam("to") Date to) throws StorageException {
+        permissionsService.checkRestriction(getUserId(), UserRestrictions::getDisableReports);
+        var geofenceIds = visitsReportProvider.getObjects(getUserId(), from, to);
+        actionLogger.report(request, getUserId(), false, "visits", from, to, List.of(), List.of());
+        return geofenceIds;
     }
 
     @Path("summary")
