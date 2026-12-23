@@ -20,6 +20,7 @@ import com.google.inject.servlet.GuiceFilter;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.SessionCookieConfig;
 import jakarta.servlet.http.HttpServletRequest;
+import org.eclipse.jetty.compression.server.CompressionConfig;
 import org.eclipse.jetty.compression.server.CompressionHandler;
 import org.eclipse.jetty.ee10.proxy.AsyncProxyServlet;
 import org.eclipse.jetty.ee10.servlet.FilterHolder;
@@ -97,11 +98,8 @@ public class WebServer implements LifecycleObject {
 
         initWebApp(servletHandler);
 
-        Handler.Sequence handlers = new Handler.Sequence();
         initClientProxy(servletHandler);
-        handlers.addHandler(servletHandler);
-        handlers.addHandler(new CompressionHandler());
-        server.setHandler(handlers);
+        server.setHandler(createCompressionHandler(servletHandler));
 
         if (config.hasKey(Keys.WEB_REQUEST_LOG_PATH)) {
             RequestLogWriter logWriter = new RequestLogWriter(config.getString(Keys.WEB_REQUEST_LOG_PATH));
@@ -109,6 +107,17 @@ public class WebServer implements LifecycleObject {
             logWriter.setRetainDays(config.getInteger(Keys.WEB_REQUEST_LOG_RETAIN_DAYS));
             server.setRequestLog(new WebRequestLog(logWriter));
         }
+    }
+
+    // The compression handler has to wrap the content handler, otherwise it never sees the response.
+    // Only large responses are included: the geofence collection and the web application bundle.
+    static Handler createCompressionHandler(Handler handler) {
+        CompressionConfig compressionConfig = CompressionConfig.builder().defaults().build();
+        CompressionHandler compressionHandler = new CompressionHandler();
+        compressionHandler.putConfiguration("/api/geofences", compressionConfig);
+        compressionHandler.putConfiguration("/assets/*", compressionConfig);
+        compressionHandler.setHandler(handler);
+        return compressionHandler;
     }
 
     private void initClientProxy(ServletContextHandler servletHandler) {
