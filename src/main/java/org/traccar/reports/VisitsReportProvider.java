@@ -51,7 +51,7 @@ public class VisitsReportProvider {
 
     // Shared with the automatic confirmation of the web application
     private static final String RADIUS_ATTRIBUTE = "routeAutoConfirmRadius";
-    private static final double DEFAULT_RADIUS_METERS = 10;
+    private static final double DEFAULT_RADIUS_METERS = 20;
     private static final double MIN_RADIUS_METERS = 10;
     private static final double MAX_RADIUS_METERS = 100;
 
